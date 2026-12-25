@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IndiGo Airline Reservation System | 6E</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        indigoNavy: '#001B94',
+                        indigoRoyal: '#0050C8',
+                        indigoSky: '#E8F0FE',
+                        indigoBg: '#F4F6FA',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F6FA;
+            color: #1E293B;
+        }
+
+        /* Smooth fade-in animation for tabs and modals */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+
+        /* Custom scrollbar for seat map & modals */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* Print styles for boarding pass */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #printable-pass,
+            #printable-pass * {
+                visibility: visible;
+            }
+
+            #printable-pass {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1;
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== HEADER & NAVIGATION ==================== -->
+    <header class="bg-indigoNavy text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between py-3 sm:h-20 gap-3 sm:gap-0">
+                <!-- Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('book')">
+                    <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm">
+                        <!-- Stylized IndiGo-inspired Plane / 6E Icon -->
+                        <svg class="w-6 h-6 text-indigoNavy" viewBox="0 0 24 24" fill="currentColor">
+                            <path
+                                d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+                        </svg>
+                    </div>
+                    <div class="leading-tight">
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="text-2xl font-extrabold tracking-tight">IndiGo</span>
+                            <span class="text-xs font-semibold bg-indigoRoyal px-2 py-0.5 rounded-full">6E</span>
+                        </div>
+                        <p class="text-[11px] text-blue-200 tracking-wide">On-Time • Low Fares • Hassle-Free</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex items-center bg-white/10 p-1 rounded-xl backdrop-blur-sm">
+                    <button id="tab-book-btn" onclick="switchTab('book')"
+                        class="px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-indigoNavy shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        Book a Flight
+                    </button>
+                    <button id="tab-bookings-btn" onclick="switchTab('bookings')"
+                        class="px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2 text-blue-100 hover:text-white">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        My Bookings
+                        <span id="bookings-badge"
+                            class="ml-0.5 bg-indigoRoyal text-white text-xs font-bold px-2 py-0.5 rounded-full">1</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container"
+        class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ==================== TAB 1: BOOK A FLIGHT ==================== -->
+        <section id="section-book" class="animate-fade-in">
+            <!-- Hero Banner -->
+            <div
+                class="bg-gradient-to-r from-indigoNavy via-indigoRoyal to-blue-600 rounded-2xl p-6 sm:p-8 text-white shadow-lg mb-6 relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span
+                        class="inline-block bg-white/15 text-blue-100 text-xs font-semibold px-3 py-1 rounded-full mb-3">
+                        Fly India's Largest Airline
+                    </span>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-2">
+                        Where would you like to fly today?
+                    </h1>
+                    <p class="text-blue-100 text-sm sm:text-base">
+                        Book seamless domestic flights across India with instant PNR confirmation, interactive seat
+                        selection, and downloadable boarding passes.
+                    </p>
+                </div>
+                <!-- Decorative SVG Circles -->
+                <svg class="absolute -right-10 -bottom-10 w-64 h-64 text-white/10 pointer-events-none"
+                    viewBox="0 0 200 200" fill="currentColor">
+                    <circle cx="100" cy="100" r="80" />
+                </svg>
+            </div>
+
+            <!-- Search Card -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 sm:p-7 mb-8">
+                <!-- Trip Type Toggle -->
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                        <button type="button" id="trip-oneway" onclick="setTripType('oneway')"
+                            class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-indigoNavy text-white shadow-sm">
+                            One-Way
+                        </button>
+                        <button type="button" id="trip-round" onclick="setTripType('round')"
+                            class="px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-indigoNavy">
+                            Round-Trip
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                        Live dynamic fares based on class & passengers
+                    </p>
+                </div>
+
+                <!-- Search Form -->
+                <form id="flight-search-form" onsubmit="handleSearchFlights(event)"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+                    <!-- Origin -->
+                    <div class="lg:col-span-3">
+                        <label
+                            class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">From</label>
+                        <select id="origin"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigoRoyal focus:border-indigoRoyal transition">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+
+                    <!-- Swap Button (centered visually on lg) -->
+                    <div class="lg:col-span-1 flex justify-center sm:col-span-2 lg:pb-1">
+                        <button type="button" onclick="swapCities()" title="Swap Origin & Destination"
+                            class="p-2.5 rounded-full border border-slate-200 bg-indigoSky text-indigoNavy hover:bg-indigoRoyal hover:text-white transition shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Destination -->
+                    <div class="lg:col-span-3">
+                        <label
+                            class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">To</label>
+                        <select id="destination"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigoRoyal focus:border-indigoRoyal transition">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+
+                    <!-- Departure Date -->
+                    <div class="lg:col-span-2">
+                        <label
+                            class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Departure</label>
+                        <input type="date" id="depart-date"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigoRoyal" />
+                    </div>
+
+                    <!-- Return Date (Hidden by default) -->
+                    <div id="return-date-wrap" class="lg:col-span-3 hidden">
+                        <label
+                            class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Return</label>
+                        <input type="date" id="return-date"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigoRoyal" />
+                    </div>
+
+                    <!-- Passengers -->
+                    <div class="lg:col-span-3">
+                        <label
+                            class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Passengers
+                            (1–6)</label>
+                        <div
+                            class="flex items-center justify-between rounded-xl border border-slate-300 bg-slate-50 px-3 py-2">
+                            <button type="button" onclick="changePassengers(-1)"
+                                class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-indigoNavy font-bold hover:bg-indigoSky transition">-</button>
+                            <span id="passengers-display" class="text-sm font-bold text-slate-800">1 Adult</span>
+                            <button type="button" onclick="changePassengers(1)"
+                                class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-indigoNavy font-bold hover:bg-indigoSky transition">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Travel Class -->
+                    <div class="lg:col-span-3">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Travel
+                            Class</label>
+                        <select id="travel-class"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigoRoyal">
+                            <option value="Saver">Saver (Base Fare)</option>
+                            <option value="Flexi Plus">Flexi Plus (+₹750/pax)</option>
+                            <option value="Super 6E">Super 6E (+₹1,650/pax)</option>
+                        </select>
+                    </div>
+
+                    <!-- Search Button -->
+                    <div class="lg:col-span-3 sm:col-span-2">
+                        <button type="submit"
+                            class="w-full bg-indigoRoyal hover:bg-indigoNavy text-white font-bold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                            </svg>
+                            Search Flights
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Validation Error Message -->
+                <p id="search-error" class="mt-3 text-sm font-medium text-rose-600 hidden"></p>
+            </div>
+
+            <!-- Search Results Area -->
+            <div id="search-results-section" class="hidden animate-fade-in">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <h2 id="results-heading" class="text-xl font-bold text-indigoNavy">Available Flights</h2>
+                    <span id="results-meta" class="text-sm text-slate-500"></span>
+                </div>
+                <div id="flights-list" class="grid grid-cols-1 gap-4">
+                    <!-- Flight cards populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: MY BOOKINGS ==================== -->
+        <section id="section-bookings" class="hidden animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-indigoNavy">My Bookings</h2>
+                    <p class="text-sm text-slate-500">View your upcoming and past IndiGo trips, download boarding
+                        passes, or manage cancellations.</p>
+                </div>
+                <!-- Search/Filter by PNR or City -->
+                <div class="relative w-full sm:w-72">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none"
+                        stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                    </svg>
+                    <input type="text" id="booking-filter" oninput="renderBookings()"
+                        placeholder="Filter by PNR or city (e.g. DEL)"
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigoRoyal" />
+                </div>
+            </div>
+
+            <div id="bookings-list" class="grid grid-cols-1 gap-5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© 2026 IndiGo Reservation System Demo (6E). Built with HTML, Tailwind CSS & JavaScript.</p>
+            <p>Data persisted locally in your browser via <code
+                    class="bg-slate-100 px-1.5 py-0.5 rounded">localStorage</code>.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL: PASSENGER DETAILS & SEAT SELECTION ==================== -->
+    <div id="booking-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-6 overflow-hidden animate-fade-in">
+            <!-- Modal Header -->
+            <div class="bg-indigoNavy text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold">Complete Your Booking</h3>
+                    <p id="modal-flight-subtitle" class="text-xs text-blue-200">6E 2134 • HYD → DEL</p>
+                </div>
+                <button onclick="closeBookingModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 sm:p-6 max-h-[80vh] overflow-y-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left: Passenger Info & Seat Map -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <!-- Passenger Names -->
+                        <div>
+                            <h4 class="text-sm font-bold text-indigoNavy uppercase tracking-wider mb-3">1. Passenger
+                                Details</h4>
+                            <div id="passenger-inputs" class="space-y-3">
+                                <!-- Dynamic inputs -->
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">Contact Email *</label>
+                                    <input type="email" id="contact-email" placeholder="you@example.com"
+                                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigoRoyal" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">Mobile Number *</label>
+                                    <input type="tel" id="contact-phone" placeholder="+91 98765 43210"
+                                        class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigoRoyal" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Add-ons -->
+                        <div>
+                            <h4 class="text-sm font-bold text-indigoNavy uppercase tracking-wider mb-3">2. Optional
+                                Add-ons</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label
+                                    class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigoRoyal cursor-pointer transition bg-slate-50">
+                                    <input type="checkbox" id="addon-baggage" onchange="updateFareSummary()"
+                                        class="mt-1 w-4 h-4 text-indigoRoyal rounded focus:ring-indigoRoyal" />
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-800">Extra Baggage (+10 kg)</p>
+                                        <p class="text-xs text-slate-500">+₹1,200 per passenger</p>
+                                    </div>
+                                </label>
+                                <label
+                                    class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-indigoRoyal cursor-pointer transition bg-slate-50">
+                                    <input type="checkbox" id="addon-meal" onchange="updateFareSummary()"
+                                        class="mt-1 w-4 h-4 text-indigoRoyal rounded focus:ring-indigoRoyal" />
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-800">In-Flight Meal Combo</p>
+                                        <p class="text-xs text-slate-500">+₹450 per passenger</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Mini Seat Map -->
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="text-sm font-bold text-indigoNavy uppercase tracking-wider">3. Select Seats
+                                </h4>
+                                <span id="seat-selection-status"
+                                    class="text-xs font-semibold text-indigoRoyal bg-indigoSky px-2.5 py-1 rounded-full">0
+                                    / 1 selected</span>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                                <div class="flex items-center justify-center gap-4 text-xs text-slate-500 mb-3">
+                                    <span class="flex items-center gap-1.5"><span
+                                            class="w-4 h-4 rounded bg-white border border-slate-300 inline-block"></span>
+                                        Available</span>
+                                    <span class="flex items-center gap-1.5"><span
+                                            class="w-4 h-4 rounded bg-indigoRoyal inline-block"></span> Selected</span>
+                                    <span class="flex items-center gap-1.5"><span
+                                            class="w-4 h-4 rounded bg-slate-300 inline-block"></span> Occupied</span>
+                                </div>
+                                <!-- Column Headers -->
+                                <div
+                                    class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 mb-1.5 max-w-xs mx-auto">
+                                    <span>A</span><span>B</span><span>C</span><span></span><span>D</span><span>E</span><span>F</span>
+                                </div>
+                                <div id="seat-map-grid" class="space-y-1.5 max-w-xs mx-auto">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Live Fare Summary -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-indigoSky/60 border border-blue-200 rounded-2xl p-5 sticky top-0">
+                            <h4 class="text-sm font-bold text-indigoNavy uppercase tracking-wider mb-4">Fare Summary
+                            </h4>
+                            <div class="space-y-2.5 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Base Fare (<span id="sum-pax">1</span> pax)</span>
+                                    <span id="sum-base" class="font-semibold text-slate-800">₹0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Class Upgrade (<span
+                                            id="sum-class-name">Saver</span>)</span>
+                                    <span id="sum-class" class="font-semibold text-slate-800">₹0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Taxes & Airport Fees (18%)</span>
+                                    <span id="sum-taxes" class="font-semibold text-slate-800">₹0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-600">Add-ons (Baggage / Meal)</span>
+                                    <span id="sum-addons" class="font-semibold text-slate-800">₹0</span>
+                                </div>
+                                <div class="border-t border-blue-200 pt-3 mt-3 flex justify-between items-baseline">
+                                    <span class="font-bold text-indigoNavy">Total Payable</span>
+                                    <span id="sum-total" class="text-2xl font-extrabold text-indigoNavy">₹0</span>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-blue-200 text-xs text-slate-600">
+                                <p><strong>Selected Seats:</strong> <span id="sum-seats">None</span></p>
+                            </div>
+
+                            <p id="modal-error" class="mt-3 text-xs font-semibold text-rose-600 hidden"></p>
+
+                            <button type="button" onclick="confirmBooking()"
+                                class="w-full mt-5 bg-indigoNavy hover:bg-indigoRoyal text-white font-bold py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                                Confirm Booking & Pay
+                            </button>
+                            <p class="text-[11px] text-center text-slate-500 mt-2">Simulated instant payment — no card
+                                charged.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: BOARDING PASS / E-TICKET ==================== -->
+    <div id="pass-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden animate-fade-in">
+            <div class="bg-indigoNavy text-white px-5 py-3.5 flex items-center justify-between">
+                <span class="font-bold text-sm tracking-wide">IndiGo Digital Boarding Pass</span>
+                <button onclick="closePassModal()" class="p-1 rounded-lg hover:bg-white/15 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="printable-pass" class="p-6 bg-white">
+                <!-- Populated by JS -->
+            </div>
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap justify-end gap-3">
+                <button onclick="window.print()"
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+                    Print Pass
+                </button>
+                <button id="modal-download-btn"
+                    class="px-4 py-2 rounded-xl bg-indigoRoyal text-white text-sm font-semibold hover:bg-indigoNavy transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                    </svg>
+                    Download E-Ticket
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CANCEL CONFIRMATION ==================== -->
+    <div id="cancel-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Cancel Booking?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+                Are you sure you want to cancel booking <strong id="cancel-pnr-label" class="text-indigoNavy"></strong>?
+                This will mark your reservation as <strong>Cancelled</strong>.
+            </p>
+            <div class="flex justify-end gap-3 mt-6">
+                <button onclick="closeCancelModal()"
+                    class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                    Keep Booking
+                </button>
+                <button onclick="executeCancelBooking()"
+                    class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition">
+                    Yes, Cancel It
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        // ---------- CONSTANTS & DATA ----------
+        const STORAGE_KEY = 'indigo_6e_bookings_v1';
+
+        const CITIES = [
+            { code: 'DEL', name: 'Delhi' },
+            { code: 'BOM', name: 'Mumbai' },
+            { code: 'BLR', name: 'Bengaluru' },
+            { code: 'HYD', name: 'Hyderabad' },
+            { code: 'MAA', name: 'Chennai' },
+            { code: 'CCU', name: 'Kolkata' },
+            { code: 'GOI', name: 'Goa' },
+            { code: 'PNQ', name: 'Pune' },
+        ];
+
+        const CLASS_SURCHARGE = {
+            'Saver': 0,
+            'Flexi Plus': 750,
+            'Super 6E': 1650,
+        };
+
+        const ADDON_PRICES = {
+            baggage: 1200,
+            meal: 450,
+        };
+
+        // Mock pre-occupied seats for the mini seat map
+        const OCCUPIED_SEATS = new Set(['1B', '2E', '3A', '4D', '5C']);
+
+        // State
+        let tripType = 'oneway';
+        let passengersCount = 1;
+        let currentSearch = null;
+        let selectedFlight = null;
+        let selectedSeats = [];
+        let pendingCancelPNR = null;
+
+        // Helper: Format INR
+        function formatINR(amount) {
+            return '₹' + Number(amount).toLocaleString('en-IN');
+        }
+
+        // Helper: Get future date string YYYY-MM-DD
+        function getFutureDate(daysAhead) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysAhead);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Helper: City name by code
+        function getCityName(code) {
+            const found = CITIES.find(c => c.code === code);
+            return found ? `${found.name} (${found.code})` : code;
+        }
+
+        // Helper: Generate unique 6-char PNR starting with 6E
+        function generatePNR() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let suffix = '';
+            for (let i = 0; i < 4; i++) {
+                suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return '6E' + suffix;
+        }
+
+        // ---------- LOCAL STORAGE ----------
+        function loadBookings() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                // Pre-populate 1 realistic sample booking on first load
+                const sample = [
+                    {
+                        pnr: '6E9K4M',
+                        flightNo: '6E 2134',
+                        origin: 'HYD',
+                        destination: 'DEL',
+                        date: getFutureDate(5),
+                        returnDate: null,
+                        tripType: 'oneway',
+                        departTime: '09:15',
+                        arriveTime: '11:30',
+                        duration: '2h 15m',
+                        stops: 'Non-stop',
+                        travelClass: 'Flexi Plus',
+                        passengers: ['Aarav Sharma'],
+                        email: 'aarav.sharma@example.com',
+                        phone: '+91 98765 43210',
+                        seats: ['2A'],
+                        addons: { baggage: false, meal: true },
+                        totalFare: 6490,
+                        gate: 'G14',
+                        boardingTime: '08:30',
+                        status: 'Confirmed',
+                        bookedAt: new Date().toISOString(),
+                    },
+                ];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
+                return sample;
+            }
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveBookings(bookings) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+            updateBookingsBadge();
+        }
+
+        function updateBookingsBadge() {
+            const bookings = loadBookings();
+            const confirmedCount = bookings.filter(b => b.status === 'Confirmed').length;
+            document.getElementById('bookings-badge').textContent = confirmedCount;
+        }
+
+        // ---------- TOAST NOTIFICATIONS ----------
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = type === 'success'
+                ? 'bg-emerald-600 text-white'
+                : type === 'error'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-indigoNavy text-white';
+
+            const toast = document.createElement('div');
+            toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto animate-fade-in flex items-center justify-between gap-3`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ---------- TAB SWITCHING ----------
+        function switchTab(tab) {
+            const bookSec = document.getElementById('section-book');
+            const bookingsSec = document.getElementById('section-bookings');
+            const bookBtn = document.getElementById('tab-book-btn');
+            const bookingsBtn = document.getElementById('tab-bookings-btn');
+
+            if (tab === 'book') {
+                bookSec.classList.remove('hidden');
+                bookingsSec.classList.add('hidden');
+                bookBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-indigoNavy shadow-sm';
+                bookingsBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2 text-blue-100 hover:text-white';
+            } else {
+                bookSec.classList.add('hidden');
+                bookingsSec.classList.remove('hidden');
+                bookingsBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2 bg-white text-indigoNavy shadow-sm';
+                bookBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2 text-blue-100 hover:text-white';
+                renderBookings();
+            }
+        }
+
+        // ---------- SEARCH FORM LOGIC ----------
+        function populateCityDropdowns() {
+            const originEl = document.getElementById('origin');
+            const destEl = document.getElementById('destination');
+            const optionsHTML = CITIES.map(c => `<option value="${c.code}">${c.name} (${c.code})</option>`).join('');
+            originEl.innerHTML = optionsHTML;
+            destEl.innerHTML = optionsHTML;
+            originEl.value = 'HYD';
+            destEl.value = 'DEL';
+        }
+
+        function setTripType(type) {
+            tripType = type;
+            const oneBtn = document.getElementById('trip-oneway');
+            const roundBtn = document.getElementById('trip-round');
+            const returnWrap = document.getElementById('return-date-wrap');
+
+            if (type === 'oneway') {
+                oneBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-indigoNavy text-white shadow-sm';
+                roundBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-indigoNavy';
+                returnWrap.classList.add('hidden');
+            } else {
+                roundBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-indigoNavy text-white shadow-sm';
+                oneBtn.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-indigoNavy';
+                returnWrap.classList.remove('hidden');
+            }
+        }
+
+        function swapCities() {
+            const o = document.getElementById('origin');
+            const d = document.getElementById('destination');
+            const temp = o.value;
+            o.value = d.value;
+            d.value = temp;
+        }
+
+        function changePassengers(delta) {
+            passengersCount = Math.min(6, Math.max(1, passengersCount + delta));
+            document.getElementById('passengers-display').textContent =
+                `${passengersCount} ${passengersCount === 1 ? 'Adult' : 'Adults'}`;
+        }
+
+        function handleSearchFlights(event) {
+            event.preventDefault();
+            const origin = document.getElementById('origin').value;
+            const destination = document.getElementById('destination').value;
+            const date = document.getElementById('depart-date').value;
+            const returnDate = document.getElementById('return-date').value;
+            const travelClass = document.getElementById('travel-class').value;
+            const errEl = document.getElementById('search-error');
+
+            if (origin === destination) {
+                errEl.textContent = 'Origin and Destination cannot be the same city. Please choose different airports.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (!date) {
+                errEl.textContent = 'Please select a departure date.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (tripType === 'round' && (!returnDate || returnDate < date)) {
+                errEl.textContent = 'Please select a valid return date on or after the departure date.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+
+            currentSearch = { origin, destination, date, returnDate: tripType === 'round' ? returnDate : null, tripType, passengersCount, travelClass };
+
+            // Generate realistic IndiGo flights
+            const mockFlights = [
+                { flightNo: '6E 2134', departTime: '06:20', arriveTime: '08:35', duration: '2h 15m', stops: 'Non-stop', baseFare: 3499, gate: 'G04', boardingTime: '05:35' },
+                { flightNo: '6E 5042', departTime: '09:45', arriveTime: '12:05', duration: '2h 20m', stops: 'Non-stop', baseFare: 4199, gate: 'G12', boardingTime: '09:00' },
+                { flightNo: '6E 6189', departTime: '14:30', arriveTime: '17:00', duration: '2h 30m', stops: 'Non-stop', baseFare: 3899, gate: 'G08', boardingTime: '13:45' },
+                { flightNo: '6E 7412', departTime: '19:15', arriveTime: '22:45', duration: '3h 30m', stops: '1 Stop', baseFare: 3150, gate: 'G19', boardingTime: '18:30' },
+            ];
+
+            const multiplier = tripType === 'round' ? 1.9 : 1;
+            const classAdd = CLASS_SURCHARGE[travelClass] || 0;
+
+            const listEl = document.getElementById('flights-list');
+            listEl.innerHTML = mockFlights.map((f, idx) => {
+                const perPaxPrice = Math.round((f.baseFare + classAdd) * multiplier);
+                const totalPrice = perPaxPrice * passengersCount;
+                return `
+          <div class="bg-white rounded-2xl border border-slate-200 hover:border-indigoRoyal shadow-sm hover:shadow-md transition p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-indigoSky text-indigoNavy flex flex-col items-center justify-center font-extrabold text-xs">
+                <span>6E</span>
+                <span class="text-[10px] font-semibold">${f.flightNo.split(' ')[1]}</span>
+              </div>
+              <div>
+                <p class="font-bold text-indigoNavy">${f.flightNo} <span class="text-xs font-medium text-slate-500 ml-1">• ${travelClass}</span></p>
+                <p class="text-xs text-slate-500">${f.stops} • Airbus A320neo</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6 sm:gap-8 w-full md:w-auto justify-between md:justify-center">
+              <div class="text-center">
+                <p class="text-xl font-extrabold text-slate-800">${f.departTime}</p>
+                <p class="text-xs font-semibold text-slate-500">${origin}</p>
+              </div>
+              <div class="flex flex-col items-center min-w-[90px]">
+                <span class="text-[11px] font-medium text-slate-500">${f.duration}</span>
+                <div class="w-full h-[2px] bg-slate-300 relative my-1">
+                  <span class="w-2 h-2 rounded-full bg-indigoRoyal absolute -top-[3px] left-0"></span>
+                  <span class="w-2 h-2 rounded-full bg-indigoRoyal absolute -top-[3px] right-0"></span>
+                </div>
+                <span class="text-[11px] font-semibold text-emerald-600">${f.stops}</span>
+              </div>
+              <div class="text-center">
+                <p class="text-xl font-extrabold text-slate-800">${f.arriveTime}</p>
+                <p class="text-xs font-semibold text-slate-500">${destination}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between md:justify-end gap-4 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+              <div class="text-left md:text-right">
+                <p class="text-2xl font-extrabold text-indigoNavy">${formatINR(totalPrice)}</p>
+                <p class="text-[11px] text-slate-500">${formatINR(perPaxPrice)} / pax ${tripType === 'round' ? '(Round-trip)' : ''}</p>
+              </div>
+              <button
+                type="button"
+                onclick='openBookingModal(${JSON.stringify({ ...f, perPaxBase: Math.round(f.baseFare * multiplier) })})'
+                class="bg-indigoRoyal hover:bg-indigoNavy text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition whitespace-nowrap"
+              >
+                Select & Book
+              </button>
+            </div>
+          </div>
+        `;
+            }).join('');
+
+            document.getElementById('results-heading').textContent = `Flights from ${getCityName(origin)} to ${getCityName(destination)}`;
+            document.getElementById('results-meta').textContent = `${date}${tripType === 'round' ? ' → ' + returnDate : ''} • ${passengersCount} pax • ${travelClass}`;
+            document.getElementById('search-results-section').classList.remove('hidden');
+            document.getElementById('search-results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ---------- BOOKING MODAL & SEAT MAP ----------
+        function openBookingModal(flight) {
+            selectedFlight = flight;
+            selectedSeats = [];
+            document.getElementById('modal-error').classList.add('hidden');
+            document.getElementById('addon-baggage').checked = false;
+            document.getElementById('addon-meal').checked = false;
+            document.getElementById('modal-flight-subtitle').textContent =
+                `${flight.flightNo} • ${currentSearch.origin} → ${currentSearch.destination} • ${currentSearch.date} (${currentSearch.travelClass})`;
+
+            // Render passenger name inputs
+            const pWrap = document.getElementById('passenger-inputs');
+            pWrap.innerHTML = '';
+            for (let i = 1; i <= currentSearch.passengersCount; i++) {
+                pWrap.innerHTML += `
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Passenger ${i} Full Name *</label>
+            <input type="text" id="pax-name-${i}" placeholder="e.g. Rohan Verma" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigoRoyal" />
+          </div>
+        `;
+            }
+
+            renderSeatMap();
+            updateFareSummary();
+
+            const modal = document.getElementById('booking-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('booking-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderSeatMap() {
+            const grid = document.getElementById('seat-map-grid');
+            const cols = ['A', 'B', 'C', 'AISLE', 'D', 'E', 'F'];
+            let html = '';
+
+            for (let row = 1; row <= 5; row++) {
+                html += `<div class="grid grid-cols-7 gap-1.5 items-center">`;
+                cols.forEach(col => {
+                    if (col === 'AISLE') {
+                        html += `<span class="text-center text-[10px] font-bold text-slate-400">${row}</span>`;
+                    } else {
+                        const seatId = `${row}${col}`;
+                        const isOccupied = OCCUPIED_SEATS.has(seatId);
+                        const isSelected = selectedSeats.includes(seatId);
+                        let cls = 'h-8 rounded-lg text-[11px] font-bold border transition ';
+                        if (isOccupied) {
+                            cls += 'bg-slate-300 border-slate-300 text-slate-500 cursor-not-allowed';
+                        } else if (isSelected) {
+                            cls += 'bg-indigoRoyal border-indigoNavy text-white shadow-sm';
+                        } else {
+                            cls += 'bg-white border-slate-300 text-slate-700 hover:border-indigoRoyal hover:bg-indigoSky cursor-pointer';
+                        }
+                        html += `<button type="button" ${isOccupied ? 'disabled' : `onclick="toggleSeat('${seatId}')"`} class="${cls}">${seatId}</button>`;
+                    }
+                });
+                html += `</div>`;
+            }
+            grid.innerHTML = html;
+            document.getElementById('seat-selection-status').textContent = `${selectedSeats.length} / ${currentSearch.passengersCount} selected`;
+        }
+
+        function toggleSeat(seatId) {
+            if (selectedSeats.includes(seatId)) {
+                selectedSeats = selectedSeats.filter(s => s !== seatId);
+            } else {
+                if (selectedSeats.length >= currentSearch.passengersCount) {
+                    showToast(`You can only select ${currentSearch.passengersCount} seat(s) for this booking.`, 'info');
+                    return;
+                }
+                selectedSeats.push(seatId);
+            }
+            renderSeatMap();
+            updateFareSummary();
+        }
+
+        function updateFareSummary() {
+            if (!selectedFlight || !currentSearch) return;
+            const pax = currentSearch.passengersCount;
+            const base = selectedFlight.perPaxBase * pax;
+            const classUpgrade = (CLASS_SURCHARGE[currentSearch.travelClass] || 0) * pax;
+            const taxes = Math.round((base + classUpgrade) * 0.18);
+
+            const bag = document.getElementById('addon-baggage').checked ? ADDON_PRICES.baggage * pax : 0;
+            const meal = document.getElementById('addon-meal').checked ? ADDON_PRICES.meal * pax : 0;
+            const addons = bag + meal;
+            const total = base + classUpgrade + taxes + addons;
+
+            document.getElementById('sum-pax').textContent = pax;
+            document.getElementById('sum-base').textContent = formatINR(base);
+            document.getElementById('sum-class-name').textContent = currentSearch.travelClass;
+            document.getElementById('sum-class').textContent = formatINR(classUpgrade);
+            document.getElementById('sum-taxes').textContent = formatINR(taxes);
+            document.getElementById('sum-addons').textContent = formatINR(addons);
+            document.getElementById('sum-total').textContent = formatINR(total);
+            document.getElementById('sum-seats').textContent = selectedSeats.length ? selectedSeats.join(', ') : 'None';
+        }
+
+        function confirmBooking() {
+            const errEl = document.getElementById('modal-error');
+            const paxNames = [];
+            for (let i = 1; i <= currentSearch.passengersCount; i++) {
+                const val = document.getElementById(`pax-name-${i}`).value.trim();
+                if (!val) {
+                    errEl.textContent = `Please enter the full name for Passenger ${i}.`;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                paxNames.push(val);
+            }
+
+            const email = document.getElementById('contact-email').value.trim();
+            const phone = document.getElementById('contact-phone').value.trim();
+            if (!email || !email.includes('@')) {
+                errEl.textContent = 'Please enter a valid contact email address.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (!phone || phone.length < 8) {
+                errEl.textContent = 'Please enter a valid contact mobile number.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (selectedSeats.length !== currentSearch.passengersCount) {
+                errEl.textContent = `Please select ${currentSearch.passengersCount} seat(s) from the seat map.`;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+
+            const pax = currentSearch.passengersCount;
+            const base = selectedFlight.perPaxBase * pax;
+            const classUpgrade = (CLASS_SURCHARGE[currentSearch.travelClass] || 0) * pax;
+            const taxes = Math.round((base + classUpgrade) * 0.18);
+            const hasBaggage = document.getElementById('addon-baggage').checked;
+            const hasMeal = document.getElementById('addon-meal').checked;
+            const addons = (hasBaggage ? ADDON_PRICES.baggage * pax : 0) + (hasMeal ? ADDON_PRICES.meal * pax : 0);
+
+            const booking = {
+                pnr: generatePNR(),
+                flightNo: selectedFlight.flightNo,
+                origin: currentSearch.origin,
+                destination: currentSearch.destination,
+                date: currentSearch.date,
+                returnDate: currentSearch.returnDate,
+                tripType: currentSearch.tripType,
+                departTime: selectedFlight.departTime,
+                arriveTime: selectedFlight.arriveTime,
+                duration: selectedFlight.duration,
+                stops: selectedFlight.stops,
+                travelClass: currentSearch.travelClass,
+                passengers: paxNames,
+                email,
+                phone,
+                seats: [...selectedSeats],
+                addons: { baggage: hasBaggage, meal: hasMeal },
+                totalFare: base + classUpgrade + taxes + addons,
+                gate: selectedFlight.gate,
+                boardingTime: selectedFlight.boardingTime,
+                status: 'Confirmed',
+                bookedAt: new Date().toISOString(),
+            };
+
+            const bookings = loadBookings();
+            bookings.unshift(booking);
+            saveBookings(bookings);
+
+            closeBookingModal();
+            showToast(`Booking Confirmed! PNR: ${booking.pnr}`, 'success');
+            switchTab('bookings');
+            openPassModal(booking.pnr);
+        }
+
+        // ---------- MY BOOKINGS TAB ----------
+        function renderBookings() {
+            const container = document.getElementById('bookings-list');
+            const filter = (document.getElementById('booking-filter').value || '').trim().toLowerCase();
+            let bookings = loadBookings();
+
+            if (filter) {
+                bookings = bookings.filter(b =>
+                    b.pnr.toLowerCase().includes(filter) ||
+                    b.origin.toLowerCase().includes(filter) ||
+                    b.destination.toLowerCase().includes(filter) ||
+                    getCityName(b.origin).toLowerCase().includes(filter) ||
+                    getCityName(b.destination).toLowerCase().includes(filter)
+                );
+            }
+
+            if (bookings.length === 0) {
+                container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p class="text-slate-500 font-medium">No bookings found matching your filter.</p>
+            <button onclick="switchTab('book')" class="mt-4 bg-indigoRoyal text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigoNavy transition">Book a Flight</button>
+          </div>
+        `;
+                return;
+            }
+
+            container.innerHTML = bookings.map(b => {
+                const isConfirmed = b.status === 'Confirmed';
+                const statusBadge = isConfirmed
+                    ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Confirmed</span>`
+                    : `<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Cancelled</span>`;
+
+                return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-bold text-slate-500 uppercase">PNR</span>
+                <span class="text-sm font-extrabold text-indigoNavy tracking-wider bg-indigoSky px-2.5 py-0.5 rounded-lg">${b.pnr}</span>
+                <span class="text-xs font-semibold text-slate-600">${b.flightNo} • ${b.travelClass}</span>
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div class="space-y-2">
+                <div class="flex items-center gap-4">
+                  <span class="text-xl font-extrabold text-slate-800">${b.origin}</span>
+                  <span class="text-indigoRoyal font-bold">→</span>
+                  <span class="text-xl font-extrabold text-slate-800">${b.destination}</span>
+                  <span class="text-xs font-medium text-slate-500 ml-2">${b.date} | ${b.departTime} – ${b.arriveTime}</span>
+                </div>
+                <p class="text-sm text-slate-600">
+                  <strong>Passengers:</strong> ${b.passengers.join(', ')}
+                </p>
+                <p class="text-xs text-slate-500">
+                  <strong>Seats:</strong> ${b.seats.join(', ')} •
+                  <strong>Add-ons:</strong> ${[b.addons.baggage ? 'Extra Baggage' : '', b.addons.meal ? 'Meal' : ''].filter(Boolean).join(', ') || 'None'}
+                </p>
+              </div>
+              <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
+                <div class="text-left lg:text-right">
+                  <p class="text-xs text-slate-500">Total Fare</p>
+                  <p class="text-xl font-extrabold text-indigoNavy">${formatINR(b.totalFare)}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="openPassModal('${b.pnr}')" class="px-3.5 py-2 rounded-xl bg-indigoSky text-indigoNavy hover:bg-blue-100 text-xs font-bold transition">
+                    View Boarding Pass
+                  </button>
+                  <button onclick="downloadTicket('${b.pnr}')" class="px-3.5 py-2 rounded-xl bg-indigoRoyal text-white hover:bg-indigoNavy text-xs font-bold transition">
+                    Download Ticket
+                  </button>
+                  ${isConfirmed ? `
+                    <button onclick="promptCancelBooking('${b.pnr}')" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition">
+                      Cancel
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+            }).join('');
+        }
+
+        // ---------- BOARDING PASS MODAL & DOWNLOAD ----------
+        function buildBoardingPassHTML(b) {
+            return `
+        <div class="border-2 border-indigoNavy rounded-2xl overflow-hidden bg-white">
+          <div class="bg-indigoNavy text-white px-6 py-4 flex items-center justify-between">
+            <div>
+              <p class="text-xl font-extrabold tracking-tight">IndiGo <span class="text-xs bg-indigoRoyal px-2 py-0.5 rounded-full ml-1">6E</span></p>
+              <p class="text-[11px] text-blue-200">BOARDING PASS / E-TICKET</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] text-blue-200 uppercase">PNR</p>
+              <p class="text-xl font-extrabold tracking-widest">${b.pnr}</p>
+            </div>
+          </div>
+          <div class="p-6">
+            <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-5 mb-5">
+              <div>
+                <p class="text-3xl font-extrabold text-indigoNavy">${b.origin}</p>
+                <p class="text-xs text-slate-500">${getCityName(b.origin)}</p>
+                <p class="text-sm font-bold text-slate-800 mt-1">${b.departTime}</p>
+              </div>
+              <div class="text-center px-4">
+                <p class="text-xs font-bold text-indigoRoyal">${b.flightNo}</p>
+                <p class="text-lg text-slate-400">✈</p>
+                <p class="text-[11px] text-slate-500">${b.duration}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-3xl font-extrabold text-indigoNavy">${b.destination}</p>
+                <p class="text-xs text-slate-500">${getCityName(b.destination)}</p>
+                <p class="text-sm font-bold text-slate-800 mt-1">${b.arriveTime}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm mb-6">
+              <div>
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Date</p>
+                <p class="font-bold text-slate-800">${b.date}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Gate</p>
+                <p class="font-bold text-slate-800">${b.gate}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Boarding</p>
+                <p class="font-bold text-slate-800">${b.boardingTime}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Seat(s)</p>
+                <p class="font-bold text-indigoRoyal">${b.seats.join(', ')}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-slate-50 rounded-xl p-4 border border-slate-200">
+              <div>
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Passenger(s)</p>
+                <p class="font-bold text-slate-800 text-sm">${b.passengers.join(', ')}</p>
+                <p class="text-xs text-slate-500 mt-1">Class: ${b.travelClass} • Status: <strong>${b.status}</strong></p>
+              </div>
+              <!-- Visual Barcode Block -->
+              <div class="flex flex-col items-center">
+                <div class="flex items-end gap-[2px] h-10 px-2 bg-white border border-slate-200 rounded py-1">
+                  ${[2, 1, 3, 1, 2, 2, 1, 3, 2, 1, 1, 3, 2, 1, 2, 3, 1, 2, 1, 3, 2, 1, 2, 1].map(w => `<div style="width:${w * 1.5}px;height:100%;background:#001B94;"></div>`).join('')}
+                </div>
+                <span class="text-[10px] tracking-widest font-mono text-slate-500 mt-1">${b.pnr}-6E-${b.origin}${b.destination}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+        }
+
+        function openPassModal(pnr) {
+            const booking = loadBookings().find(b => b.pnr === pnr);
+            if (!booking) return;
+            document.getElementById('printable-pass').innerHTML = buildBoardingPassHTML(booking);
+            document.getElementById('modal-download-btn').onclick = () => downloadTicket(pnr);
+            const modal = document.getElementById('pass-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePassModal() {
+            const modal = document.getElementById('pass-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadTicket(pnr) {
+            const booking = loadBookings().find(b => b.pnr === pnr);
+            if (!booking) return;
+            const standaloneHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IndiGo E-Ticket - ${booking.pnr}</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #F4F6FA; padding: 30px; color: #1E293B; }
+    .card { max-width: 680px; margin: 0 auto; background: #fff; border: 2px solid #001B94; border-radius: 16px; overflow: hidden; }
+    .header { background: #001B94; color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .body { padding: 24px; }
+    .row { display: flex; justify-content: space-between; border-bottom: 1px dashed #CBD5E1; padding-bottom: 16px; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .label { font-size: 11px; color: #64748B; text-transform: uppercase; font-weight: bold; }
+    .val { font-size: 15px; font-weight: bold; margin-top: 2px; }
+    .footer { background: #F8FAFC; padding: 14px; border-radius: 10px; border: 1px solid #E2E8F0; font-size: 13px; }
+    .print-btn { display: block; margin: 20px auto 0; padding: 10px 20px; background: #0050C8; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    @media print { .print-btn { display: none; } body { background: #fff; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div><h2 style="margin:0;">IndiGo (6E)</h2><small>Digital Boarding Pass / E-Ticket</small></div>
+      <div style="text-align:right;"><small>PNR</small><div style="font-size:22px;font-weight:bold;letter-spacing:2px;">${booking.pnr}</div></div>
+    </div>
+    <div class="body">
+      <div class="row">
+        <div><div style="font-size:28px;font-weight:bold;color:#001B94;">${booking.origin}</div><div>${booking.departTime}</div></div>
+        <div style="text-align:center;"><div style="font-weight:bold;color:#0050C8;">${booking.flightNo}</div><div>${booking.duration}</div></div>
+        <div style="text-align:right;"><div style="font-size:28px;font-weight:bold;color:#001B94;">${booking.destination}</div><div>${booking.arriveTime}</div></div>
+      </div>
+      <div class="grid">
+        <div><div class="label">Date</div><div class="val">${booking.date}</div></div>
+        <div><div class="label">Gate</div><div class="val">${booking.gate}</div></div>
+        <div><div class="label">Boarding</div><div class="val">${booking.boardingTime}</div></div>
+        <div><div class="label">Seat(s)</div><div class="val">${booking.seats.join(', ')}</div></div>
+      </div>
+      <div class="footer">
+        <strong>Passenger(s):</strong> ${booking.passengers.join(', ')}<br/>
+        <strong>Class:</strong> ${booking.travelClass} | <strong>Total Fare:</strong> ${formatINR(booking.totalFare)} | <strong>Status:</strong> ${booking.status}
+      </div>
+    </div>
+  </div>
+  <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+</body>
+</html>`;
+
+            const blob = new Blob([standaloneHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `IndiGo_Ticket_${booking.pnr}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Downloaded IndiGo_Ticket_${booking.pnr}.html`, 'success');
+        }
+
+        // ---------- CANCEL BOOKING ----------
+        function promptCancelBooking(pnr) {
+            pendingCancelPNR = pnr;
+            document.getElementById('cancel-pnr-label').textContent = pnr;
+            const modal = document.getElementById('cancel-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCancelModal() {
+            pendingCancelPNR = null;
+            const modal = document.getElementById('cancel-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeCancelBooking() {
+            if (!pendingCancelPNR) return;
+            const bookings = loadBookings();
+            const idx = bookings.findIndex(b => b.pnr === pendingCancelPNR);
+            if (idx !== -1) {
+                bookings[idx].status = 'Cancelled';
+                saveBookings(bookings);
+                showToast(`Booking ${pendingCancelPNR} has been cancelled.`, 'info');
+                renderBookings();
+            }
+            closeCancelModal();
+        }
+
+        // ---------- INIT ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            populateCityDropdowns();
+            document.getElementById('depart-date').value = getFutureDate(3);
+            document.getElementById('depart-date').min = getFutureDate(0);
+            document.getElementById('return-date').value = getFutureDate(7);
+            document.getElementById('return-date').min = getFutureDate(0);
+            loadBookings(); // ensures sample booking exists on first load
+            updateBookingsBadge();
+        });
+    </script>
+</body>
+
+</html>
